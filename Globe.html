@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mete Gezgin — 3D Dünya Küresi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌍</text></svg>">
+  <style>
+    /* =====================================================================
+       🎨 THEME (RENK VE TEMA AYARLARI - BÜTÜN RENKLERİ BURADAN DEĞİŞTİREBİLİRSİN)
+       ===================================================================== */
+    :root {
+      --bg-main: #0d0f14;
+      --bg-panel: rgba(18, 21, 28, 0.88);
+      --bg-card: #141821;
+      --bg-input: #0d0f14;
+
+      --accent-primary: #ff8800;
+      --accent-hover: #ff9f33;
+      --accent-text: #0d0f14;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --border-subtle: #334155;
+      --border-accent: #ff8800;
+
+      --success-color: #22c55e;
+      --danger-color: #ef4444;
+      --info-color: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* SOL ÜST HUD & ARAMA */
+    #hud {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-accent);
+      border-radius: 14px;
+      padding: 14px 16px;
+      backdrop-filter: blur(10px);
+      width: 315px;
+      z-index: 25;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    #hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    #hud h1 {
+      font-size: 16px;
+      color: var(--accent-primary);
+      letter-spacing: 0.3px;
+    }
+
+    .hud-mini-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .hud-mini-btn {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .hud-mini-btn:hover,
+    .hud-mini-btn.active {
+      border-color: var(--border-accent);
+      color: var(--accent-primary);
+      background: rgba(255, 136, 0, 0.12);
+    }
+
+    #hud p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    #search-wrapper {
+      position: relative;
+    }
+
+    #country-search {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    #country-search:focus {
+      border-color: var(--border-accent);
+    }
+
+    #search-results {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-accent);
+      border-radius: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: none;
+      z-index: 40;
+    }
+
+    .search-item {
+      padding: 7px 10px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover {
+      background: var(--accent-primary);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    /* SAĞ ÜST KONTROLLER */
+    #top-right-controls {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 25;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    #map-switcher {
+      display: flex;
+      gap: 5px;
+      background: var(--bg-panel);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+    }
+
+    .map-mode-btn,
+    #grid-toggle-btn,
+    #borders-toggle-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .map-mode-btn:hover,
+    #grid-toggle-btn:hover,
+    #borders-toggle-btn:hover {
+      color: var(--accent-primary);
+    }
+
+    .map-mode-btn.active,
+    #grid-toggle-btn.active,
+    #borders-toggle-btn.active {
+      background: var(--accent-primary);
+      color: var(--accent-text);
+    }
+
+    #game-btn {
+      background: var(--bg-card);
+      color: var(--accent-primary);
+      border: 1px solid var(--border-accent);
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    #game-btn:hover,
+    #game-btn.active {
+      background: var(--accent-primary);
+      color: var(--accent-text);
+    }
+
+    /* OYUN PANELİ */
+    #game-panel {
+      position: fixed;
+      top: 68px;
+      right: 18px;
+      width: 325px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-accent);
+      border-radius: 14px;
+      padding: 14px;
+      backdrop-filter: blur(10px);
+      display: none;
+      z-index: 26;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .game-modes-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .subgame-btn {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .subgame-btn.active {
+      background: var(--accent-primary);
+      color: var(--accent-text);
+      border-color: var(--border-accent);
+    }
+
+    #game-stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    #game-timer {
+      color: var(--accent-primary);
+      display: none;
+    }
+
+    #game-panel h2 {
+      font-size: 14px;
+      color: var(--accent-primary);
+      margin-bottom: 6px;
+    }
+
+    #game-hint-box {
+      font-size: 12px;
+      color: var(--info-color);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 9px;
+      display: none;
+      line-height: 1.35;
+    }
+
+    #guess-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      margin-bottom: 9px;
+      outline: none;
+    }
+
+    #guess-input:focus {
+      border-color: var(--border-accent);
+    }
+
+    .game-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .game-actions button {
+      flex: 1;
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border-accent);
+      background: var(--accent-primary);
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .game-actions button.secondary {
+      background: transparent;
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .game-actions button.secondary:hover {
+      border-color: var(--border-accent);
+      color: var(--accent-primary);
+    }
+
+    #game-feedback {
+      margin-top: 8px;
+      font-size: 12px;
+      min-height: 18px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* SAĞ ALT ÜLKE İNCELEME KARTI (INSPECTOR) */
+    #inspector-card {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      width: 285px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-accent);
+      border-radius: 14px;
+      padding: 14px 16px;
+      backdrop-filter: blur(10px);
+      display: none;
+      z-index: 24;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    #inspector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    #inspector-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+
+    #inspector-raw {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    #close-inspector {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    #close-inspector:hover {
+      color: var(--accent-primary);
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .inspector-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .inspector-action-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-accent);
+      background: rgba(255, 136, 0, 0.14);
+      color: var(--accent-primary);
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .inspector-action-btn:hover,
+    .inspector-action-btn.active {
+      background: var(--accent-primary);
+      color: var(--accent-text);
+    }
+
+    #compare-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: none;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    #compare-box strong {
+      color: var(--accent-primary);
+    }
+
+    /* SAĞ ALT PUSULA (COMPASS) */
+    #compass-widget {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      width: 84px;
+      height: 84px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-accent);
+      border-radius: 50%;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 25;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      transition: right 0.25s ease, bottom 0.25s ease, transform 0.15s ease;
+      user-select: none;
+    }
+
+    #compass-widget.shifted-for-inspector {
+      right: 315px;
+    }
+
+    #compass-widget:hover {
+      transform: scale(1.05);
+    }
+
+    #compass-dial {
+      position: relative;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: radial-gradient(circle, rgba(255, 136, 0, 0.08) 0%, rgba(13, 15, 20, 0.65) 75%);
+    }
+
+    .compass-cardinal {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .compass-n { top: 3px; left: 50%; transform: translateX(-50%); color: var(--accent-primary); }
+    .compass-s { bottom: 3px; left: 50%; transform: translateX(-50%); }
+    .compass-e { right: 5px; top: 50%; transform: translateY(-50%); }
+    .compass-w { left: 5px; top: 50%; transform: translateY(-50%); }
+
+    #compass-needle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 44px;
+      transform: translate(-50%, -50%) rotate(0deg);
+      transform-origin: center center;
+      pointer-events: none;
+    }
+
+    #compass-needle::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 2px solid transparent;
+      border-right: 2px solid transparent;
+      border-bottom: 22px solid var(--danger-color);
+    }
+
+    #compass-needle::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 2px solid transparent;
+      border-right: 2px solid transparent;
+      border-top: 22px solid var(--text-secondary);
+    }
+
+    #compass-center-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: var(--accent-primary);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+
+    /* SOL ALT RENK SKALASI (LEGEND) */
+    #map-legend {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      display: none;
+      z-index: 22;
+      min-width: 240px;
+    }
+
+    #legend-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: 6px;
+    }
+
+    #legend-bar {
+      height: 10px;
+      border-radius: 6px;
+      width: 100%;
+      margin-bottom: 5px;
+    }
+
+    #legend-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-accent);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      transform: translate(14px, 14px);
+      display: none;
+      z-index: 30;
+      white-space: nowrap;
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-main);
+      color: var(--accent-primary);
+      font-size: 16px;
+      font-weight: 600;
+      z-index: 50;
+      transition: opacity 0.3s ease;
+    }
+  </style>
+
+  <!-- Three.js, OrbitControls ve TopoJSON kütüphaneleri -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="./countryNamesTr.js"></script>
+</head>
+<body>
+  <div id="loading">Dünya verileri yükleniyor...</div>
+
+  <!-- SOL ÜST BİLGİ, ARAMA & RASTGELE KEŞFET -->
+  <div id="hud">
+    <div id="hud-header">
+      <h1>🌍 Mete Gezgin</h1>
+      <div class="hud-mini-actions">
+        <button id="random-explore-btn" class="hud-mini-btn" title="Rastgele Ülkeye Git">🎲 Rastgele</button>
+        <button id="reset-cam-btn" class="hud-mini-btn" title="Kamerayı Sıfırla (R)">Sıfırla [R]</button>
+      </div>
+    </div>
+    <p>Sürükle, yakınlaş, ülkelere tıklayarak incele veya sağ üstten oyun başlat.</p>
+    <div id="search-wrapper">
+      <input id="country-search" type="text" placeholder="🔍 Ülke ara ve odaklan..." autocomplete="off" />
+      <div id="search-results"></div>
+    </div>
+  </div>
+
+  <!-- SAĞ ÜST HARİTA MODLARI, EKVATOR/MERİDYEN, SINIR VE OYUN BUTONU -->
+  <div id="top-right-controls">
+    <div id="map-switcher">
+      <button class="map-mode-btn active" data-mode="standard">Standart</button>
+      <button class="map-mode-btn" data-mode="mountain">Dağlık</button>
+      <button class="map-mode-btn" data-mode="temperature">Sıcaklık</button>
+      <button id="grid-toggle-btn" title="Tüm Paralel, Meridyen ve Ekvator Çizgilerini Göster">🌐 Ekvator / Meridyen</button>
+      <button id="borders-toggle-btn" class="active" title="Ülke Sınırlarını Aç/Kapat">Sınırlar</button>
+    </div>
+    <button id="game-btn">🎮 Oyun Modları</button>
+  </div>
+
+  <!-- OYUN PANELİ -->
+  <div id="game-panel">
+    <div class="game-modes-row">
+      <button class="subgame-btn active" data-gamemode="classic">Klasik</button>
+      <button class="subgame-btn" data-gamemode="timeattack">60sn Yarış</button>
+      <button class="subgame-btn" data-gamemode="hint">İpuçlu</button>
+      <button class="subgame-btn" data-gamemode="clickfind">Haritada Bul</button>
+    </div>
+
+    <div id="game-stats-bar">
+      <span id="game-score">Puan: 0 | Seri: 0</span>
+      <span id="game-timer">⏱️ 60s</span>
+    </div>
+
+    <h2 id="game-question">Bu ülkenin adı ne?</h2>
+    <div id="game-hint-box"></div>
+
+    <input id="guess-input" type="text" placeholder="Ülke adını yaz..." autocomplete="off" />
+
+    <div class="game-actions">
+      <button id="submit-guess">Tahmin Et</button>
+      <button id="refocus-btn" class="secondary" title="Hedefe Odaklan">Odaklan</button>
+      <button id="skip-country" class="secondary">Pas</button>
+      <button id="close-game" class="secondary">Kapat</button>
+    </div>
+    <div id="game-feedback"></div>
+  </div>
+
+  <!-- SOL ALT HARİTA LEJANTI -->
+  <div id="map-legend">
+    <div id="legend-title">Sıcaklık Skalası</div>
+    <div id="legend-bar"></div>
+    <div id="legend-labels">
+      <span id="legend-min">-25°C</span>
+      <span id="legend-mid">10°C</span>
+      <span id="legend-max">+32°C</span>
+    </div>
+  </div>
+
+  <!-- SAĞ ALT ÜLKE İNCELEME & KARŞILAŞTIRMA KARTI -->
+  <div id="inspector-card">
+    <div id="inspector-header">
+      <div>
+        <div id="inspector-title">Türkiye</div>
+        <div id="inspector-raw">Turkey</div>
+      </div>
+      <button id="close-inspector" title="Kapat">✕</button>
+    </div>
+    <div class="inspector-grid">
+      <div class="stat-box">
+        <div class="stat-label">Ort. Sıcaklık</div>
+        <div class="stat-value" id="insp-temp">11°C</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Dağlık Katsayı</div>
+        <div class="stat-value" id="insp-mountain">1.60x</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Yarımküre</div>
+        <div class="stat-value" id="insp-hemi">Kuzey</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Enlem</div>
+        <div class="stat-value" id="insp-lat">39°K</div>
+      </div>
+    </div>
+    <div class="inspector-btn-row">
+      <button id="focus-selected-btn" class="inspector-action-btn">🎯 Odaklan</button>
+      <button id="compare-select-btn" class="inspector-action-btn">⚖️ Kıyasla</button>
+    </div>
+    <div id="compare-box"></div>
+  </div>
+
+  <!-- SAĞ ALT PUSULA -->
+  <div id="compass-widget" title="Kuzeye Hizalamak İçin Tıkla">
+    <div id="compass-dial">
+      <span class="compass-cardinal compass-n">K</span>
+      <span class="compass-cardinal compass-s">G</span>
+      <span class="compass-cardinal compass-e">D</span>
+      <span class="compass-cardinal compass-w">B</span>
+      <div id="compass-needle"></div>
+      <div id="compass-center-dot"></div>
+    </div>
+  </div>
+
+  <div id="tooltip"></div>
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =====================================================================
+       🎨 THEME (JS / THREE.JS 3D RENK AYARLARI - BURADAN DÜZENLEYEBİLİRSİN)
+       ===================================================================== */
+    const THEME = {
+      sceneBg: 0x0d0f14,
+      starColor: 0xffffff,
+      starOpacity: 0.45,
+
+      oceanColor: 0x111927,
+      oceanEmissive: 0x070b12,
+      atmosphereColor: 0xff8800,
+      atmosphereOpacity: 0.06,
+
+      countryBase: 0x263244,
+      countryHover: 0xff8800,
+      countrySelected: 0x38bdf8,
+      countryGameTarget: 0xff8800,
+      countryCorrectFlash: 0x22c55e,
+      countryBorder: 0xff8800,
+      countryBorderOpacity: 0.35,
+
+      equatorLineColor: 0xff8800,
+      tropicLineColor: 0xfacc15,
+      primeMeridianColor: 0x38bdf8,
+      gridMinorColor: 0x64748b,
+      gridMinorOpacity: 0.32,
+
+      lightMain: 0xffffff,
+      lightAccent: 0xff8800,
+
+      // Dağlık harita yükselme şiddeti
+      mountainElevationBoost: 0.045
+    };
+
+    const container = document.getElementById('canvas-container');
+    const tooltip = document.getElementById('tooltip');
+    const loadingEl = document.getElementById('loading');
+
+    // Sahne, Kamera ve Renderer kurulumu
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(THEME.sceneBg);
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+    const INITIAL_CAM_POS = new THREE.Vector3(0, 0, 290);
+    camera.position.copy(INITIAL_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // Kamera kontrolleri
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.rotateSpeed = 0.45;
+    controls.minDistance = 135;
+    controls.maxDistance = 450;
+
+    // Arka plan derinliği için hafif yıldız alanı
+    function createStarfield() {
+      const starCount = 900;
+      const positions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const r = 520 + Math.random() * 260;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: THEME.starColor,
+        size: 1.4,
+        transparent: true,
+        opacity: THEME.starOpacity
+      });
+      return new THREE.Points(starGeo, starMat);
+    }
+    scene.add(createStarfield());
+
+    // Işıklandırma
+    const ambientLight = new THREE.AmbientLight(THEME.lightMain, 1.35);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(THEME.lightMain, 1.5);
+    dirLight1.position.set(150, 200, 180);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(THEME.lightAccent, 0.45);
+    dirLight2.position.set(-160, -120, -140);
+    scene.add(dirLight2);
+
+    // Okyanus Küresi
+    const GLOBE_RADIUS = 100;
+    const globeGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64);
+    const globeMat = new THREE.MeshPhongMaterial({
+      color: THEME.oceanColor,
+      emissive: THEME.oceanEmissive,
+      shininess: 25
+    });
+    const globeMesh = new THREE.Mesh(globeGeo, globeMat);
+    scene.add(globeMesh);
+
+    // Küre etrafına ince atmosfer halkası
+    const atmosphereGeo = new THREE.SphereGeometry(GLOBE_RADIUS + 2.2, 64, 64);
+    const atmosphereMat = new THREE.MeshBasicMaterial({
+      color: THEME.atmosphereColor,
+      transparent: true,
+      opacity: THEME.atmosphereOpacity,
+      side: THREE.BackSide
+    });
+    scene.add(new THREE.Mesh(atmosphereGeo, atmosphereMat));
+
+    // Coğrafi (enlem, boylam) koordinatı 3D küre üzerindeki (x, y, z) noktasına çevirir
+    function latLonToVector3(lon, lat, radius) {
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (lon + 180) * (Math.PI / 180);
+
+      const x = -radius * Math.sin(phi) * Math.cos(theta);
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      const y = radius * Math.cos(phi);
+
+      return new THREE.Vector3(x, y, z);
+    }
+
+    // =====================================================================
+    // 🌐 PARALEL, MERİDYEN, EKVATOR VE DÖNENCE ÇİZGİLERİ
+    // =====================================================================
+    const graticuleGroup = new THREE.Group();
+    graticuleGroup.visible = false;
+    scene.add(graticuleGroup);
+
+    function buildLatitudeCircle(latDeg, radius, colorHex, opacity = 0.85) {
+      const points = [];
+      const segments = 180;
+      for (let i = 0; i <= segments; i++) {
+        const lon = -180 + (i / segments) * 360;
+        points.push(latLonToVector3(lon, latDeg, radius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity
+      });
+      return new THREE.Line(geo, mat);
+    }
+
+    function buildMeridianCircle(lonDeg, radius, colorHex, opacity = 0.85) {
+      const points = [];
+      const segments = 180;
+      for (let i = 0; i <= segments; i++) {
+        const lat = -90 + (i / segments) * 180;
+        points.push(latLonToVector3(lonDeg, lat, radius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity
+      });
+      return new THREE.Line(geo, mat);
+    }
+
+    function initGraticuleLines() {
+      const r = GLOBE_RADIUS + 0.65;
+
+      // Tüm paraleller (15° aralıklarla)
+      for (let lat = -75; lat <= 75; lat += 15) {
+        if (lat === 0) continue;
+        graticuleGroup.add(buildLatitudeCircle(lat, r, THEME.gridMinorColor, THEME.gridMinorOpacity));
+      }
+
+      // Tüm meridyenler (15° aralıklarla)
+      for (let lon = -180; lon < 180; lon += 15) {
+        if (lon === 0) continue;
+        graticuleGroup.add(buildMeridianCircle(lon, r, THEME.gridMinorColor, THEME.gridMinorOpacity));
+      }
+
+      // Ekvator (0° Enlem)
+      graticuleGroup.add(buildLatitudeCircle(0, r + 0.25, THEME.equatorLineColor, 0.95));
+
+      // Yengeç ve Oğlak Dönenceleri (±23.436°)
+      graticuleGroup.add(buildLatitudeCircle(23.436, r + 0.15, THEME.tropicLineColor, 0.75));
+      graticuleGroup.add(buildLatitudeCircle(-23.436, r + 0.15, THEME.tropicLineColor, 0.75));
+
+      // Başlangıç Meridyeni / Greenwich (0° Boylam)
+      graticuleGroup.add(buildMeridianCircle(0, r + 0.2, THEME.primeMeridianColor, 0.9));
+    }
+
+    initGraticuleLines();
+
+    function computeRingArea(ring) {
+      let area = 0;
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [x1, y1] = ring[i];
+        const [x2, y2] = ring[i + 1];
+        area += x1 * y2 - x2 * y1;
+      }
+      return Math.abs(area) / 2;
+    }
+
+    function createCountryBlock(polygons, radius, height, allowSmallIslands = false) {
+      const vertices = [];
+      const indices = [];
+      const linePositions = [];
+      let vertexOffset = 0;
+
+      for (const polygon of polygons) {
+        const outerRing = polygon[0];
+        if (!outerRing || outerRing.length < 4) continue;
+
+        if (!allowSmallIslands && computeRingArea(outerRing) < 0.05) continue;
+
+        for (let i = 0; i < outerRing.length - 1; i++) {
+          const p1 = latLonToVector3(outerRing[i][0], outerRing[i][1], radius + height + 0.15);
+          const p2 = latLonToVector3(outerRing[i + 1][0], outerRing[i + 1][1], radius + height + 0.15);
+          linePositions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        }
+
+        const contour = outerRing.slice(0, -1).map(([lon, lat]) => new THREE.Vector2(lon, lat));
+        const holes = [];
+        for (let h = 1; h < polygon.length; h++) {
+          const holeRing = polygon[h];
+          if (holeRing && holeRing.length >= 4 && computeRingArea(holeRing) >= 0.8) {
+            holes.push(holeRing.slice(0, -1).map(([lon, lat]) => new THREE.Vector2(lon, lat)));
+          }
+        }
+
+        const triangles = THREE.ShapeUtils.triangulateShape(contour, holes);
+        const allPoints = [...contour, ...holes.flat()];
+
+        const topStart = vertexOffset;
+        for (const pt of allPoints) {
+          const vTop = latLonToVector3(pt.x, pt.y, radius + height);
+          vertices.push(vTop.x, vTop.y, vTop.z);
+        }
+        vertexOffset += allPoints.length;
+
+        for (const [a, b, c] of triangles) {
+          indices.push(topStart + a, topStart + b, topStart + c);
+        }
+
+        const ringsToExtrude = [contour, ...holes];
+        for (const ring of ringsToExtrude) {
+          const n = ring.length;
+          for (let i = 0; i < n; i++) {
+            const curr = ring[i];
+            const next = ring[(i + 1) % n];
+
+            const t1 = latLonToVector3(curr.x, curr.y, radius + height);
+            const t2 = latLonToVector3(next.x, next.y, radius + height);
+            const b1 = latLonToVector3(curr.x, curr.y, radius);
+            const b2 = latLonToVector3(next.x, next.y, radius);
+
+            const idx = vertexOffset;
+            vertices.push(
+              t1.x, t1.y, t1.z,
+              t2.x, t2.y, t2.z,
+              b1.x, b1.y, b1.z,
+              b2.x, b2.y, b2.z
+            );
+            indices.push(idx, idx + 2, idx + 1);
+            indices.push(idx + 1, idx + 2, idx + 3);
+            vertexOffset += 4;
+          }
+        }
+      }
+
+      if (vertices.length === 0) return null;
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+
+      const borderGeo = new THREE.BufferGeometry();
+      borderGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+
+      return { geometry, borderGeo };
+    }
+
+    const countryMeshes = [];
+    const borderObjects = [];
+    const countriesGroup = new THREE.Group();
+    scene.add(countriesGroup);
+
+    const islandCountriesToKeep = new Set([
+      'Japan', 'United Kingdom', 'New Zealand', 'Indonesia', 'Philippines',
+      'Iceland', 'Cuba', 'Madagascar', 'Sri Lanka', 'Cyprus', 'Taiwan',
+      'Jamaica', 'Fiji', 'Papua New Guinea'
+    ]);
+
+    let currentMapMode = 'standard'; // 'standard' | 'mountain' | 'temperature'
+    let selectedCountryMesh = null;
+    let compareBaselineMesh = null;
+    let desiredCameraPos = null;
+    let bordersVisible = true;
+
+    function tempToColor(tempC) {
+      const clamped = Math.max(-25, Math.min(32, tempC));
+      const t = (clamped + 25) / 57;
+
+      const color = new THREE.Color();
+      if (t < 0.35) {
+        color.setHSL(0.58 - (t / 0.35) * 0.18, 0.85, 0.5);
+      } else if (t < 0.7) {
+        color.setHSL(0.40 - ((t - 0.35) / 0.35) * 0.25, 0.85, 0.52);
+      } else {
+        color.setHSL(0.15 - ((t - 0.7) / 0.3) * 0.15, 0.9, 0.52);
+      }
+      return color;
+    }
+
+    function getCountryColorForMode(userData) {
+      if (currentMapMode === 'temperature') return userData.tempColor;
+      if (currentMapMode === 'mountain') return userData.mountainColor;
+      return userData.baseColor;
+    }
+
+    function getCountryScaleBoostForMode(userData) {
+      if (currentMapMode === 'mountain') {
+        return 1 + (userData.mountainFactor - 1) * THEME.mountainElevationBoost;
+      }
+      return 1.0;
+    }
+
+    function resetMeshVisual(mesh) {
+      if (!mesh) return;
+      if (mesh === targetCountryMesh && isGameActive && currentSubGame !== 'clickfind') {
+        mesh.userData.targetScale = 1.05;
+        mesh.material.color.setHex(THEME.countryGameTarget);
+        return;
+      }
+      if (mesh === selectedCountryMesh && !isGameActive) {
+        mesh.userData.targetScale = Math.max(1.035, getCountryScaleBoostForMode(mesh.userData));
+        mesh.material.color.setHex(THEME.countrySelected);
+        return;
+      }
+      mesh.userData.targetScale = getCountryScaleBoostForMode(mesh.userData);
+      mesh.material.color.copy(getCountryColorForMode(mesh.userData));
+    }
+
+    function focusCameraOnMesh(mesh) {
+      if (!mesh) return;
+      const dist = camera.position.length();
+      desiredCameraPos = mesh.userData.centerDir.clone().multiplyScalar(dist);
+    }
+
+    // Dünya sınır verisini yükle
+    async function loadWorldData() {
+      try {
+        const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+        const worldData = await res.json();
+        const countries = topojson.feature(worldData, worldData.objects.countries).features;
+
+        const baseColor = new THREE.Color(THEME.countryBase);
+        const hoverColor = new THREE.Color(THEME.countryHover);
+
+        for (const feature of countries) {
+          const rawName = feature.properties?.name || 'Bilinmeyen Ülke';
+          const name = window.countryNamesTr?.[rawName] || rawName;
+          const geom = feature.geometry;
+          if (!geom) continue;
+
+          const polygons =
+            geom.type === 'Polygon' ? [geom.coordinates] :
+            geom.type === 'MultiPolygon' ? geom.coordinates : [];
+
+          const isTrackedIsland = islandCountriesToKeep.has(rawName);
+          const blockData = createCountryBlock(polygons, GLOBE_RADIUS, 2.2, isTrackedIsland);
+          if (!blockData) continue;
+
+          const material = new THREE.MeshStandardMaterial({
+            color: baseColor.clone(),
+            roughness: 0.55,
+            metalness: 0.15
+          });
+
+          blockData.geometry.computeBoundingSphere();
+          const centerDir = blockData.geometry.boundingSphere
+            ? blockData.geometry.boundingSphere.center.clone().normalize()
+            : new THREE.Vector3(0, 0, 1);
+
+          const mountainFactor = window.countryMountainFactor?.[rawName] || 1.0;
+          const mountainColor = new THREE.Color().setHSL(
+            0.09,
+            Math.min(0.85, 0.25 + (mountainFactor - 1) * 0.45),
+            Math.max(0.28, 0.46 - (mountainFactor - 1) * 0.12)
+          );
+
+          const latDeg = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(centerDir.y, -1, 1)));
+          const fallbackTemp = 28 - Math.abs(latDeg) * 0.52;
+          const avgTemp = window.countryAvgTemp?.[rawName] ?? fallbackTemp;
+          const tempColor = tempToColor(avgTemp);
+
+          const mesh = new THREE.Mesh(blockData.geometry, material);
+          mesh.userData = {
+            name,
+            rawName,
+            centerDir,
+            latDeg,
+            baseColor: baseColor.clone(),
+            mountainFactor,
+            mountainColor,
+            avgTemp,
+            tempColor,
+            hoverColor: hoverColor.clone(),
+            targetScale: 1.0,
+            currentScale: 1.0
+          };
+
+          const borderMat = new THREE.LineBasicMaterial({
+            color: THEME.countryBorder,
+            transparent: true,
+            opacity: THEME.countryBorderOpacity
+          });
+          const borderLines = new THREE.LineSegments(blockData.borderGeo, borderMat);
+          mesh.add(borderLines);
+          borderObjects.push(borderLines);
+
+          countriesGroup.add(mesh);
+          countryMeshes.push(mesh);
+        }
+
+        countryMeshes.sort((a, b) => a.userData.name.localeCompare(b.userData.name, 'tr'));
+
+        loadingEl.style.opacity = '0';
+        setTimeout(() => loadingEl.remove(), 300);
+      } catch (err) {
+        loadingEl.textContent = 'Veri yüklenirken hata oluştu: ' + err.message;
+      }
+    }
+
+    loadWorldData();
+
+    // =====================================================================
+    // 🔍 ARAMA, RASTGELE KEŞFET & KAMERA SIFIRLAMA
+    // =====================================================================
+    const searchInput = document.getElementById('country-search');
+    const searchResults = document.getElementById('search-results');
+    const resetCamBtn = document.getElementById('reset-cam-btn');
+    const randomExploreBtn = document.getElementById('random-explore-btn');
+
+    function normalizeTr(str) {
+      return str.trim().toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ');
+    }
+
+    searchInput.addEventListener('input', () => {
+      const q = normalizeTr(searchInput.value);
+      searchResults.innerHTML = '';
+      if (!q) {
+        searchResults.style.display = 'none';
+        return;
+      }
+
+      const matches = countryMeshes
+        .filter((m) => normalizeTr(m.userData.name).includes(q) || normalizeTr(m.userData.rawName).includes(q))
+        .slice(0, 8);
+
+      if (matches.length === 0) {
+        searchResults.style.display = 'none';
+        return;
+      }
+
+      matches.forEach((mesh) => {
+        const div = document.createElement('div');
+        div.className = 'search-item';
+        div.textContent = mesh.userData.name;
+        div.addEventListener('click', () => {
+          searchInput.value = mesh.userData.name;
+          searchResults.style.display = 'none';
+          if (isGameActive) stopGame();
+          selectCountryForInspector(mesh);
+          focusCameraOnMesh(mesh);
+        });
+        searchResults.appendChild(div);
+      });
+
+      searchResults.style.display = 'block';
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#search-wrapper')) {
+        searchResults.style.display = 'none';
+      }
+    });
+
+    randomExploreBtn.addEventListener('click', () => {
+      if (countryMeshes.length === 0) return;
+      if (isGameActive) stopGame();
+      const randMesh = countryMeshes[Math.floor(Math.random() * countryMeshes.length)];
+      selectCountryForInspector(randMesh);
+      focusCameraOnMesh(randMesh);
+    });
+
+    function resetCamera() {
+      desiredCameraPos = INITIAL_CAM_POS.clone();
+    }
+
+    resetCamBtn.addEventListener('click', resetCamera);
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r' && document.activeElement.tagName !== 'INPUT') {
+        resetCamera();
+      }
+    });
+
+    // =====================================================================
+    // 📋 ÜLKE İNCELEME & KARŞILAŞTIRMA KARTI (INSPECTOR)
+    // =====================================================================
+    const inspectorCard = document.getElementById('inspector-card');
+    const compassWidget = document.getElementById('compass-widget');
+    const inspectorTitle = document.getElementById('inspector-title');
+    const inspectorRaw = document.getElementById('inspector-raw');
+    const inspTemp = document.getElementById('insp-temp');
+    const inspMountain = document.getElementById('insp-mountain');
+    const inspHemi = document.getElementById('insp-hemi');
+    const inspLat = document.getElementById('insp-lat');
+    const closeInspectorBtn = document.getElementById('close-inspector');
+    const focusSelectedBtn = document.getElementById('focus-selected-btn');
+    const compareSelectBtn = document.getElementById('compare-select-btn');
+    const compareBox = document.getElementById('compare-box');
+
+    function updateCompassPosition() {
+      const open = inspectorCard.style.display === 'block';
+      compassWidget.classList.toggle('shifted-for-inspector', open);
+    }
+
+    function renderComparison(currentMesh) {
+      if (!compareBaselineMesh || !currentMesh || compareBaselineMesh === currentMesh) {
+        compareBox.style.display = 'none';
+        return;
+      }
+      const a = compareBaselineMesh.userData;
+      const b = currentMesh.userData;
+      const tempDiff = (b.avgTemp - a.avgTemp).toFixed(1);
+      const mntDiff = (b.mountainFactor - a.mountainFactor).toFixed(2);
+      const signTemp = Number(tempDiff) >= 0 ? `+${tempDiff}` : tempDiff;
+      const signMnt = Number(mntDiff) >= 0 ? `+${mntDiff}` : mntDiff;
+
+      compareBox.style.display = 'block';
+      compareBox.innerHTML = `
+        <strong>Kıyas:</strong> ${a.name} ↔ ${b.name}<br/>
+        • Sıcaklık farkı: <strong>${signTemp}°C</strong> (${Math.round(a.avgTemp)}°C vs ${Math.round(b.avgTemp)}°C)<br/>
+        • Dağlık farkı: <strong>${signMnt}x</strong> (${a.mountainFactor.toFixed(2)}x vs ${b.mountainFactor.toFixed(2)}x)
+      `;
+    }
+
+    function selectCountryForInspector(mesh) {
+      const prev = selectedCountryMesh;
+      selectedCountryMesh = mesh;
+      if (prev) resetMeshVisual(prev);
+      if (selectedCountryMesh) resetMeshVisual(selectedCountryMesh);
+
+      const d = mesh.userData;
+      inspectorTitle.textContent = d.name;
+      inspectorRaw.textContent = d.rawName;
+      inspTemp.textContent = `${Math.round(d.avgTemp)}°C`;
+      inspMountain.textContent = `${d.mountainFactor.toFixed(2)}x`;
+      inspHemi.textContent = d.latDeg >= 0 ? 'Kuzey' : 'Güney';
+      inspLat.textContent = `${Math.abs(Math.round(d.latDeg))}°${d.latDeg >= 0 ? 'K' : 'G'}`;
+      inspectorCard.style.display = 'block';
+      updateCompassPosition();
+
+      compareSelectBtn.classList.toggle('active', compareBaselineMesh === mesh);
+      renderComparison(mesh);
+    }
+
+    function closeInspector() {
+      const prev = selectedCountryMesh;
+      selectedCountryMesh = null;
+      if (prev) resetMeshVisual(prev);
+      inspectorCard.style.display = 'none';
+      updateCompassPosition();
+    }
+
+    closeInspectorBtn.addEventListener('click', closeInspector);
+    focusSelectedBtn.addEventListener('click', () => {
+      if (selectedCountryMesh) focusCameraOnMesh(selectedCountryMesh);
+    });
+
+    compareSelectBtn.addEventListener('click', () => {
+      if (!selectedCountryMesh) return;
+      if (compareBaselineMesh === selectedCountryMesh) {
+        compareBaselineMesh = null;
+        compareSelectBtn.classList.remove('active');
+        compareBox.style.display = 'none';
+      } else {
+        compareBaselineMesh = selectedCountryMesh;
+        compareSelectBtn.classList.add('active');
+        compareBox.style.display = 'block';
+        compareBox.innerHTML = `<strong>${compareBaselineMesh.userData.name}</strong> kıyas noktası seçildi. Başka bir ülkeye tıkla!`;
+      }
+    });
+
+    // =====================================================================
+    // 🧭 PUSULA KONTROLÜ
+    // =====================================================================
+    const compassNeedle = document.getElementById('compass-needle');
+
+    compassWidget.addEventListener('click', () => {
+      // Kamerayı Kuzey yarımküre/başlangıç yönüne yumuşak hizala
+      const dist = camera.position.length();
+      desiredCameraPos = new THREE.Vector3(0, 45, dist * 0.96);
+    });
+
+    function updateCompassNeedle() {
+      const yaw = Math.atan2(camera.position.x, camera.position.z);
+      const deg = THREE.MathUtils.radToDeg(yaw);
+      compassNeedle.style.transform = `translate(-50%, -50%) rotate(${-deg}deg)`;
+    }
+
+    // =====================================================================
+    // 🗺️ HARİTA MODU, EKVATOR/MERİDYEN, SINIR & RENK SKALASI
+    // =====================================================================
+    const modeButtons = document.querySelectorAll('.map-mode-btn');
+    const gridToggleBtn = document.getElementById('grid-toggle-btn');
+    const bordersToggleBtn = document.getElementById('borders-toggle-btn');
+    const mapLegend = document.getElementById('map-legend');
+    const legendTitle = document.getElementById('legend-title');
+    const legendBar = document.getElementById('legend-bar');
+    const legendMin = document.getElementById('legend-min');
+    const legendMid = document.getElementById('legend-mid');
+    const legendMax = document.getElementById('legend-max');
+
+    function updateLegend() {
+      if (currentMapMode === 'standard') {
+        mapLegend.style.display = 'none';
+        return;
+      }
+      mapLegend.style.display = 'block';
+      if (currentMapMode === 'temperature') {
+        legendTitle.textContent = 'Ortalama Sıcaklık Skalası';
+        legendBar.style.background = 'linear-gradient(90deg, #1e88e5, #26c6da, #66bb6a, #ffee58, #ff7043, #e53935)';
+        legendMin.textContent = '-25°C (Soğuk)';
+        legendMid.textContent = '10°C';
+        legendMax.textContent = '+32°C (Sıcak)';
+      } else if (currentMapMode === 'mountain') {
+        legendTitle.textContent = 'Dağlık / Yükselti Skalası';
+        legendBar.style.background = 'linear-gradient(90deg, #5d6470, #8a6d4b, #b87333, #d97706)';
+        legendMin.textContent = 'Düz / Alçak';
+        legendMid.textContent = 'Orta';
+        legendMax.textContent = 'Çok Dağlık';
+      }
+    }
+
+    function applyMapModeColors() {
+      for (const mesh of countryMeshes) {
+        if (mesh === hoveredCountry && !isGameActive) continue;
+        resetMeshVisual(mesh);
+      }
+      updateLegend();
+    }
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentMapMode = btn.dataset.mode;
+        modeButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        applyMapModeColors();
+      });
+    });
+
+    gridToggleBtn.addEventListener('click', () => {
+      graticuleGroup.visible = !graticuleGroup.visible;
+      gridToggleBtn.classList.toggle('active', graticuleGroup.visible);
+    });
+
+    bordersToggleBtn.addEventListener('click', () => {
+      bordersVisible = !bordersVisible;
+      bordersToggleBtn.classList.toggle('active', bordersVisible);
+      for (const b of borderObjects) {
+        b.visible = bordersVisible;
+      }
+    });
+
+    // =====================================================================
+    // 🎮 GELİŞMİŞ OYUN MODLARI (KLASİK, 60SN YARIŞ, İPUÇLU, HARİTADA BUL)
+    // =====================================================================
+    const gameBtn = document.getElementById('game-btn');
+    const gamePanel = document.getElementById('game-panel');
+    const subgameButtons = document.querySelectorAll('.subgame-btn');
+    const gameScoreEl = document.getElementById('game-score');
+    const gameTimerEl = document.getElementById('game-timer');
+    const gameQuestionEl = document.getElementById('game-question');
+    const gameHintBox = document.getElementById('game-hint-box');
+    const guessInput = document.getElementById('guess-input');
+    const submitGuessBtn = document.getElementById('submit-guess');
+    const refocusBtn = document.getElementById('refocus-btn');
+    const skipCountryBtn = document.getElementById('skip-country');
+    const closeGameBtn = document.getElementById('close-game');
+    const gameFeedback = document.getElementById('game-feedback');
+
+    let isGameActive = false;
+    let currentSubGame = 'classic'; // 'classic' | 'timeattack' | 'hint' | 'clickfind'
+    let targetCountryMesh = null;
+    let score = 0;
+    let streak = 0;
+    let timeLeft = 60;
+    let timerInterval = null;
+
+    function updateScoreUI() {
+      gameScoreEl.textContent = `Puan: ${score} | Seri: ${streak}x`;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = 60;
+      gameTimerEl.style.display = 'inline';
+      gameTimerEl.textContent = `⏱️ ${timeLeft}s`;
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        gameTimerEl.textContent = `⏱️ ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          stopTimer();
+          gameFeedback.textContent = `⏰ Süre doldu! Toplam Puanın: ${score}`;
+          guessInput.disabled = true;
+          submitGuessBtn.disabled = true;
+        }
+      }, 1000);
+    }
+
+    function buildHintText(d) {
+      const hemi = d.latDeg >= 0 ? 'Kuzey Yarımküre' : 'Güney Yarımküre';
+      const tempDesc = d.avgTemp < 5 ? 'Soğuk iklim' : d.avgTemp < 20 ? 'Ilıman iklim' : 'Sıcak iklim';
+      const reliefDesc = d.mountainFactor >= 1.5 ? 'Oldukça dağlık' : d.mountainFactor >= 1.2 ? 'Engebeli' : 'Genelde düz/alçak';
+      return `💡 İpucu: ${hemi} • Ort. ~${Math.round(d.avgTemp)}°C (${tempDesc}) • ${reliefDesc} • Baş harfi: "${d.name[0]}"`;
+    }
+
+    function pickRandomCountry() {
+      if (countryMeshes.length === 0) return;
+
+      const prevTarget = targetCountryMesh;
+      targetCountryMesh = null;
+      if (prevTarget) resetMeshVisual(prevTarget);
+
+      const randomIndex = Math.floor(Math.random() * countryMeshes.length);
+      targetCountryMesh = countryMeshes[randomIndex];
+      const d = targetCountryMesh.userData;
+
+      guessInput.value = '';
+      guessInput.disabled = false;
+      submitGuessBtn.disabled = false;
+
+      if (currentSubGame === 'clickfind') {
+        gameQuestionEl.textContent = `🎯 Bul ve Tıkla: ${d.name}`;
+        gameHintBox.style.display = 'none';
+        guessInput.style.display = 'none';
+        submitGuessBtn.style.display = 'none';
+        refocusBtn.style.display = 'none';
+        gameFeedback.textContent = 'Küre üzerinde bu ülkeyi bulup üzerine tıkla!';
+      } else {
+        resetMeshVisual(targetCountryMesh);
+        focusCameraOnMesh(targetCountryMesh);
+
+        guessInput.style.display = 'block';
+        submitGuessBtn.style.display = 'inline-block';
+        refocusBtn.style.display = 'inline-block';
+
+        if (currentSubGame === 'hint') {
+          gameQuestionEl.textContent = 'İpuçlarından bu ülkeyi tahmin et:';
+          gameHintBox.textContent = buildHintText(d);
+          gameHintBox.style.display = 'block';
+        } else {
+          gameQuestionEl.textContent = 'Bu ülkenin adı ne?';
+          gameHintBox.style.display = 'none';
+        }
+
+        gameFeedback.textContent = 'Vurgulanan ülkenin adını yaz!';
+        guessInput.focus();
+      }
+    }
+
+    function startGame() {
+      isGameActive = true;
+      closeInspector();
+      gameBtn.classList.add('active');
+      gamePanel.style.display = 'block';
+      tooltip.style.display = 'none';
+      score = 0;
+      streak = 0;
+      updateScoreUI();
+
+      if (currentSubGame === 'timeattack') {
+        startTimer();
+      } else {
+        stopTimer();
+        gameTimerEl.style.display = 'none';
+      }
+
+      pickRandomCountry();
+    }
+
+    function stopGame() {
+      isGameActive = false;
+      stopTimer();
+      desiredCameraPos = null;
+      gameBtn.classList.remove('active');
+      gamePanel.style.display = 'none';
+      gameFeedback.textContent = '';
+
+      const prev = targetCountryMesh;
+      targetCountryMesh = null;
+      if (prev) resetMeshVisual(prev);
+    }
+
+    function handleCorrectAnswer(mesh) {
+      streak += 1;
+      const bonus = streak >= 3 ? 2 : 1;
+      score += bonus;
+      updateScoreUI();
+
+      mesh.material.color.setHex(THEME.countryCorrectFlash);
+      mesh.userData.targetScale = 1.065;
+
+      if (currentSubGame === 'timeattack') {
+        timeLeft += 3;
+        gameTimerEl.textContent = `⏱️ ${timeLeft}s`;
+        gameFeedback.textContent = `✅ Doğru: ${mesh.userData.name}! (+${bonus} puan, +3sn)`;
+      } else {
+        gameFeedback.textContent = `✅ Doğru: ${mesh.userData.name}! (+${bonus} puan)`;
+      }
+
+      setTimeout(() => {
+        if (isGameActive) pickRandomCountry();
+      }, 850);
+    }
+
+    function checkGuess() {
+      if (!isGameActive || !targetCountryMesh || currentSubGame === 'clickfind') return;
+      const userGuess = normalizeTr(guessInput.value);
+      const answer = normalizeTr(targetCountryMesh.userData.name);
+      const rawAnswer = normalizeTr(targetCountryMesh.userData.rawName);
+
+      if (!userGuess) {
+        gameFeedback.textContent = 'Lütfen bir ülke adı yaz.';
+        return;
+      }
+
+      if (userGuess === answer || userGuess === rawAnswer) {
+        handleCorrectAnswer(targetCountryMesh);
+      } else {
+        streak = 0;
+        updateScoreUI();
+        gameFeedback.textContent = '❌ Yanlış tahmin, tekrar dene veya Pas geç!';
+      }
+    }
+
+    subgameButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentSubGame = btn.dataset.gamemode;
+        subgameButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        startGame();
+      });
+    });
+
+    gameBtn.addEventListener('click', () => {
+      if (isGameActive) stopGame();
+      else startGame();
+    });
+
+    submitGuessBtn.addEventListener('click', checkGuess);
+    refocusBtn.addEventListener('click', () => {
+      if (targetCountryMesh) focusCameraOnMesh(targetCountryMesh);
+    });
+
+    skipCountryBtn.addEventListener('click', () => {
+      if (!isGameActive || !targetCountryMesh) return;
+      streak = 0;
+      updateScoreUI();
+      gameFeedback.textContent = `⏭️ Pas geçildi. Cevap: ${targetCountryMesh.userData.name}`;
+      if (currentSubGame === 'clickfind') {
+        targetCountryMesh.material.color.setHex(THEME.countryGameTarget);
+        targetCountryMesh.userData.targetScale = 1.055;
+        focusCameraOnMesh(targetCountryMesh);
+      }
+      setTimeout(() => {
+        if (isGameActive) pickRandomCountry();
+      }, 1150);
+    });
+
+    closeGameBtn.addEventListener('click', stopGame);
+    guessInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkGuess();
+    });
+
+    // =====================================================================
+    // 🖱️ FARE TAKİBİ, HOVER VE TIKLAMA
+    // =====================================================================
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2(-999, -999);
+    let hoveredCountry = null;
+    let pointerDownPos = { x: 0, y: 0 };
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      tooltip.style.left = `${e.clientX}px`;
+      tooltip.style.top = `${e.clientY}px`;
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 5) return;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(countryMeshes, false);
+      const clickedMesh = intersects.length > 0 ? intersects[0].object : null;
+
+      if (!clickedMesh) return;
+
+      if (isGameActive && currentSubGame === 'clickfind' && targetCountryMesh) {
+        if (clickedMesh === targetCountryMesh) {
+          handleCorrectAnswer(clickedMesh);
+        } else {
+          streak = 0;
+          updateScoreUI();
+          gameFeedback.textContent = `❌ Orası ${clickedMesh.userData.name}! Aradığımız: ${targetCountryMesh.userData.name}`;
+        }
+        return;
+      }
+
+      if (!isGameActive) {
+        selectCountryForInspector(clickedMesh);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =====================================================================
+    // 🔄 ANİMASYON DÖNGÜSÜ
+    // =====================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(countryMeshes, false);
+      const hit = intersects.length > 0 ? intersects[0].object : null;
+
+      if (hit !== hoveredCountry) {
+        const prevHover = hoveredCountry;
+        hoveredCountry = hit;
+        if (prevHover) resetMeshVisual(prevHover);
+
+        if (hoveredCountry && !isGameActive) {
+          hoveredCountry.userData.targetScale = Math.max(1.035, getCountryScaleBoostForMode(hoveredCountry.userData));
+          hoveredCountry.material.color.copy(hoveredCountry.userData.hoverColor);
+          tooltip.textContent = hoveredCountry.userData.name;
+          tooltip.style.display = 'block';
+          document.body.style.cursor = 'pointer';
+        } else if (hoveredCountry && isGameActive && currentSubGame === 'clickfind') {
+          hoveredCountry.material.color.copy(hoveredCountry.userData.hoverColor);
+          tooltip.style.display = 'none';
+          document.body.style.cursor = 'pointer';
+        } else {
+          tooltip.style.display = 'none';
+          document.body.style.cursor = 'default';
+        }
+      }
+
+      if (desiredCameraPos) {
+        camera.position.lerp(desiredCameraPos, 0.06);
+        if (camera.position.distanceTo(desiredCameraPos) < 0.5) {
+          desiredCameraPos = null;
+        }
+      }
+
+      for (const mesh of countryMeshes) {
+        const d = mesh.userData;
+        d.currentScale += (d.targetScale - d.currentScale) * 0.16;
+        mesh.scale.setScalar(d.currentScale);
+      }
+
+      updateCompassNeedle();
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
