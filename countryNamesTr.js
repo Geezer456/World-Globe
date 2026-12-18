@@ -42,7 +42,7 @@ window.countryNamesTr = {
   'Costa Rica': 'Kosta Rika',
   'Croatia': 'Hırvatistan',
   'Cuba': 'Küba',
-  'Cyprus': 'Kıbrıs',
+  'Cyprus': 'Güney Kıbrıs',
   'Czechia': 'Çekya',
   "Côte d'Ivoire": 'Fildişi Sahili',
   'Dem. Rep. Congo': 'Kongo Demokratik Cumhuriyeti',
